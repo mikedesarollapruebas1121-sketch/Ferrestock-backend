@@ -7,6 +7,9 @@ import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 @Service
 public class ProductoService {
@@ -20,6 +23,24 @@ public class ProductoService {
     public List<Producto> ListarProductos() {
         return productoRepository.findAll();
     }
+    public Page<Producto> listarPaginados(
+        int pagina, String busqueda,
+        Integer categoria, String estado) {
+
+    if (pagina < 0) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "Página inválida"
+        );
+    }
+
+    PageRequest paginacion = PageRequest.of(
+        pagina, 10, Sort.by("idProducto").descending()
+    );
+
+    return productoRepository.buscarProductos(
+        busqueda.trim(), categoria, estado, paginacion
+    );
+}
 
     public Producto unProducto(Integer id) {
         return productoRepository.findById(id).orElseThrow(

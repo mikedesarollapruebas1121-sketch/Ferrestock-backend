@@ -1,9 +1,9 @@
-
 package com.Ferrestock.tienda.service;
 
 import com.Ferrestock.tienda.model.Cliente;
 import com.Ferrestock.tienda.repository.ClienteRepository;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -64,6 +64,30 @@ public class ClienteService {
         return clienteRepository.save(actualOExistente);
     }
 
+    public Cliente buscarORegistrar(Cliente cli) {
+        validarCliente(cli);
+
+        Cliente existente = clienteRepository
+                .findByDocumento(cli.getDocumento())
+                .orElse(null);
+
+        if (existente == null) {
+            return registrarCliente(cli);
+        }
+
+        if (!existente.getNombre().equalsIgnoreCase(cli.getNombre())
+                || !Objects.equals(
+                        existente.getTelefono(), cli.getTelefono())) {
+
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "El documento ya está registrado con datos diferentes"
+            );
+        }
+
+        return existente;
+    }
+
     private void validarCliente(Cliente cli) {
 
         if (cli == null || cli.getNombre() == null
@@ -79,6 +103,21 @@ public class ClienteService {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
                 "Documento del cliente obligatorio"
+            );
+        }
+
+        if (!cli.getDocumento().trim().matches("[0-9]+")) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "El documento debe contener únicamente números"
+            );
+        }
+
+        if (cli.getTelefono() != null
+                && !cli.getTelefono().trim().matches("[0-9]+")) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "El teléfono debe contener únicamente números"
             );
         }
 
