@@ -1,4 +1,3 @@
-
 package com.Ferrestock.tienda.service;
 
 import com.Ferrestock.tienda.model.*;
@@ -16,24 +15,41 @@ public class RegistroFacturaService {
     private final FacturaRepository facturas;
     private final DetalleFacturaRepository detalles;
     private final ProductoService productos;
+    private final ClienteService clientes;
 
     public RegistroFacturaService(FacturaRepository f,
-            DetalleFacturaRepository d, ProductoService p) {
+            DetalleFacturaRepository d, ProductoService p,
+            ClienteService c) {
         facturas = f;
         detalles = d;
         productos = p;
+        clientes = c;
     }
 
     @Transactional
     public Factura registrar(SolicitudFactura solicitud) {
+
         if (solicitud == null || solicitud.getProductos() == null
                 || solicitud.getProductos().isEmpty())
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Carrito vacío");
 
+        Cliente cliente = solicitud.getCliente() != null
+                ? clientes.buscarORegistrar(solicitud.getCliente())
+                : clientes.unCliente(solicitud.getIdCliente());
+
+        Factura factura = new Factura();
+        factura.setFecha(LocalDate.now());
+        factura.setIdUsuario(solicitud.getIdUsuario());
+        factura.setIdCliente(cliente.getIdCliente());
+        factura.setTotal(BigDecimal.ZERO);
+
+        factura = facturas.save(factura);
+
         BigDecimal total = BigDecimal.ZERO;
 
         for (ItemFactura item : solicitud.getProductos()) {
+
             if (item == null || item.getIdProducto() == null
                     || item.getCantidad() == null || item.getCantidad() <= 0)
                 throw new ResponseStatusException(
@@ -45,20 +61,6 @@ public class RegistroFacturaService {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST, "Stock insuficiente");
 
-            total = total.add(p.getPrecio().multiply(
-                    BigDecimal.valueOf(item.getCantidad())));
-        }
-
-        Factura factura = new Factura();
-        factura.setFecha(LocalDate.now());
-        factura.setIdUsuario(solicitud.getIdUsuario());
-        factura.setIdCliente(solicitud.getIdCliente());
-        factura.setTotal(total);
-        factura = facturas.save(factura);
-
-        for (ItemFactura item : solicitud.getProductos()) {
-            Producto p = productos.unProducto(item.getIdProducto());
-
             DetalleFactura detalle = new DetalleFactura();
             detalle.setIdFactura(factura.getIdFactura());
             detalle.setIdProducto(item.getIdProducto());
@@ -66,8 +68,15 @@ public class RegistroFacturaService {
             detalle.setPrecioUnitario(p.getPrecio());
 
             detalles.save(detalle);
+
+            total = total.add(p.getPrecio().multiply(
+                    BigDecimal.valueOf(item.getCantidad())));
+
+            p.setStock(p.getStock() - item.getCantidad());
         }
 
-        return factura;
+        factura.setTotal(total);
+
+        return facturas.save(factura);
     }
 }
