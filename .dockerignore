@@ -1,0 +1,16 @@
+target/
+.git/
+.gitignore
+.gitattributes
+HELP.md
+nb-configuration.xml
+nbproject/
+.idea/
+.vscode/
+*.iml
+*.log
+*.tmp
+.env
+.env.*
+Dockerfile
+.dockerignore
