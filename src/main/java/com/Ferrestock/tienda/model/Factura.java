@@ -2,6 +2,8 @@
 package com.Ferrestock.tienda.model;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import lombok.Data;
@@ -16,12 +18,49 @@ public class Factura {
     @Column(name = "idfacturas")
     private Integer idFactura;
 
+    @Column(nullable = false)
     private LocalDate fecha;
+
+    @Column(precision = 10, scale = 2, nullable = false)
     private BigDecimal total;
 
-    @Column(name = "usuarios_idusuarios")
-    private Integer idUsuario;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "usuarios_idusuarios", nullable = false)
+    private Usuario usuario;
 
-    @Column(name = "clientes_idclientes")
-    private Integer idCliente;
+    @JsonIgnore
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "clientes_idclientes", nullable = false)
+    private Cliente cliente;
+
+    @JsonProperty("idUsuario")
+    public Integer getIdUsuario() {
+        return usuario != null ? usuario.getIdUsuario() : null;
+    }
+
+    @JsonProperty("idUsuario")
+    public void setIdUsuario(Integer idUsuario) {
+        if (idUsuario == null) {
+            this.usuario = null;
+        } else {
+            this.usuario = new Usuario();
+            this.usuario.setIdUsuario(idUsuario);
+        }
+    }
+
+    @JsonProperty("idCliente")
+    public Integer getIdCliente() {
+        return cliente != null ? cliente.getIdCliente() : null;
+    }
+
+    @JsonProperty("idCliente")
+    public void setIdCliente(Integer idCliente) {
+        if (idCliente == null) {
+            this.cliente = null;
+        } else {
+            this.cliente = new Cliente();
+            this.cliente.setIdCliente(idCliente);
+        }
+    }
 }

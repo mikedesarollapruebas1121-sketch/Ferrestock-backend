@@ -1,3 +1,4 @@
+
 package com.Ferrestock.tienda.service;
 
 import com.Ferrestock.tienda.model.*;
@@ -16,14 +17,16 @@ public class RegistroFacturaService {
     private final DetalleFacturaRepository detalles;
     private final ProductoService productos;
     private final ClienteService clientes;
+    private final UsuarioRepository usuarios;
 
     public RegistroFacturaService(FacturaRepository f,
             DetalleFacturaRepository d, ProductoService p,
-            ClienteService c) {
+            ClienteService c, UsuarioRepository u) {
         facturas = f;
         detalles = d;
         productos = p;
         clientes = c;
+        usuarios = u;
     }
 
     @Transactional
@@ -34,14 +37,22 @@ public class RegistroFacturaService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Carrito vacío");
 
+        if (solicitud.getIdUsuario() == null)
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Usuario obligatorio");
+
+        Usuario usuario = usuarios.findById(solicitud.getIdUsuario())
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Usuario no existente"));
+
         Cliente cliente = solicitud.getCliente() != null
                 ? clientes.buscarORegistrar(solicitud.getCliente())
                 : clientes.unCliente(solicitud.getIdCliente());
 
         Factura factura = new Factura();
         factura.setFecha(LocalDate.now());
-        factura.setIdUsuario(solicitud.getIdUsuario());
-        factura.setIdCliente(cliente.getIdCliente());
+        factura.setUsuario(usuario);
+        factura.setCliente(cliente);
         factura.setTotal(BigDecimal.ZERO);
 
         factura = facturas.save(factura);
@@ -62,8 +73,8 @@ public class RegistroFacturaService {
                         HttpStatus.BAD_REQUEST, "Stock insuficiente");
 
             DetalleFactura detalle = new DetalleFactura();
-            detalle.setIdFactura(factura.getIdFactura());
-            detalle.setIdProducto(item.getIdProducto());
+            detalle.setFactura(factura);
+            detalle.setProducto(p);
             detalle.setCantidad(item.getCantidad());
             detalle.setPrecioUnitario(p.getPrecio());
 
