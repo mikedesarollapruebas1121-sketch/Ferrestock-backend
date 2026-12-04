@@ -18,7 +18,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
             LOWER(p.nombre) LIKE LOWER(CONCAT('%', :busqueda, '%'))
             OR CAST(p.idProducto AS string) LIKE CONCAT('%', :busqueda, '%')
         )
-        AND (:categoria IS NULL OR p.idCategoria = :categoria)
+        AND (:categoria IS NULL OR p.categoria.idCategoria = :categoria)
         AND (
             :estado = 'todos'
             OR (:estado = 'disponible' AND p.stock > 0)

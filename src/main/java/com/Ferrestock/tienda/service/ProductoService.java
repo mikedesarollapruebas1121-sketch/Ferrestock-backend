@@ -10,14 +10,20 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import com.Ferrestock.tienda.model.Categoria;
+import com.Ferrestock.tienda.repository.CategoriaRepository;
 
 @Service
 public class ProductoService {
 
     private final ProductoRepository productoRepository;
+    private final CategoriaRepository categoriaRepository;
+    
 
-    public ProductoService(ProductoRepository p) {
-        this.productoRepository = p;
+    public ProductoService(ProductoRepository p,
+            CategoriaRepository c) {
+            this.productoRepository = p;
+            this.categoriaRepository = c;
     }
 
     public List<Producto> ListarProductos() {
@@ -68,7 +74,7 @@ public class ProductoService {
         actualOExistente.setDescripcion(prod.getDescripcion());
         actualOExistente.setPrecio(prod.getPrecio());
         actualOExistente.setStock(prod.getStock());
-        actualOExistente.setIdCategoria(prod.getIdCategoria());
+        actualOExistente.setCategoria(prod.getCategoria());
 
         return productoRepository.save(actualOExistente);
     }
@@ -84,6 +90,15 @@ public class ProductoService {
                 "Nombre del producto obligatorio"
             );
         }
+    
+            Categoria categoria = categoriaRepository
+            .findById(prod.getIdCategoria())
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "La categoría no existe"
+            ));
+
+            prod.setCategoria(categoria);
 
         if (prod.getPrecio() == null ||
             prod.getPrecio().compareTo(BigDecimal.ZERO) < 0) {
